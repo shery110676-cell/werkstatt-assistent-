@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WerkstattAssistent AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#0d172b;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+main{max-width:650px;margin:auto;padding:22px}
+h1{font-size:27px}
+p{color:#b9c7dc;line-height:1.5}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin:25px 0;
+}
+.card{
+ padding:20px 12px;
+ border:0;
+ border-radius:18px;
+ color:white;
+ text-align:left;
+ cursor:pointer;
+ font-size:15px;
+ min-height:135px;
+}
+.card strong{display:block;font-size:35px;margin:15px 0}
+.blue{background:#2758a5}
+.orange{background:#a35319}
+.green{background:#18765f}
+.purple{background:#694596}
+section{
+ background:#1a2941;
+ padding:20px;
+ border-radius:18px;
+ margin:20px 0;
+}
+button{cursor:pointer}
+.primary{
+ background:#4b91ff;
+ color:white;
+ border:0;
+ border-radius:12px;
+ padding:15px;
+ width:100%;
+ font-size:17px;
+ font-weight:bold;
+}
+input,select,textarea{
+ width:100%;
+ padding:12px;
+ margin:8px 0 15px;
+ border-radius:9px;
+ border:1px solid #718096;
+ background:#101d32;
+ color:white;
+ font-size:16px;
+}
+label{display:block;margin-top:10px}
+.item{
+ border-bottom:1px solid #46536b;
+ padding:14px 0;
+}
+.item button{
+ margin-top:8px;
+ padding:8px 12px;
+ border:0;
+ border-radius:8px;
+}
+small{color:#b9c7dc}
+dialog{
+ background:#1a2941;
+ color:white;
+ border:1px solid #64748b;
+ border-radius:18px;
+ width:90%;
+ max-width:450px;
+}
+dialog::backdrop{background:#0009}
+</style>
+</head>
+<body>
+<main>
+<small>ORGANISATION · ÜBERSICHT · KONTROLLE</small>
+<h1>🔧 WerkstattAssistent AI</h1>
+<p>Ihr digitaler Assistent für eine besser organisierte Werkstatt.</p>
+
+<div class="grid">
+<button class="card blue" onclick="filterItems('Aufgabe')">
+📋<strong id="n1">0</strong>Aufgaben
+</button>
+<button class="card orange" onclick="filterItems('Rechnung')">
+🧾<strong id="n2">0</strong>Offene Rechnungen
+</button>
+<button class="card green" onclick="filterItems('Auftrag')">
+🚗<strong id="n3">0</strong>Werkstattaufträge
+</button>
+<button class="card purple" onclick="filterItems('Erinnerung')">
+🔔<strong id="n4">0</strong>Erinnerungen
+</button>
+</div>
+
+<button class="primary" id="add">＋ Neuer Eintrag</button>
+
+<section>
+<h2>🗂 Übersicht</h2>
+<p>Tippen Sie auf eine Karte, um Einträge zu filtern.</p>
+<div id="list"></div>
+</section>
+
+<section>
+<h2>✨ KI-Assistent</h2>
+<p>Vorschau: Intelligente Organisation und Erinnerungen.</p>
+<p>Die KI-Funktionen sind noch nicht aktiviert.</p>
+</section>
+
+<small>DEMO · Nur Testdaten verwenden. Keine Rechnungen werden versendet.</small>
+</main>
+
+<dialog id="formDialog">
+<form id="entryForm">
+<h2>Neuer Eintrag</h2>
+<label>Kategorie</label>
+<select id="category">
+<option>Aufgabe</option>
+<option>Rechnung</option>
+<option>Auftrag</option>
+<option>Erinnerung</option>
+</select>
+<label>Titel</label>
+<input id="entryTitle" required maxlength="120">
+<label>Termin</label>
+<input id="entryDate" type="date">
+<label>Notizen</label>
+<textarea id="entryNote" maxlength="500"></textarea>
+<button class="primary" type="submit">Speichern</button>
+<p><button type="button" id="cancel">Abbrechen</button></p>
+</form>
+</dialog>
+
+<script>
+const key="werkstatt-demo-v2";
+const sample=[
+ {type:"Aufgabe",title:"Teilebestellung prüfen",done:false},
+ {type:"Rechnung",title:"Musterrechnung 1001 prüfen",done:false},
+ {type:"Auftrag",title:"Musterfahrzeug – Service",done:false},
+ {type:"Erinnerung",title:"Kundenrückruf (Beispiel)",done:false}
+];
+let records;
+try{
+ const saved=JSON.parse(localStorage.getItem(key));
+ records=Array.isArray(saved)?saved:sample;
+}catch(e){records=sample;}
+let currentFilter="";
+const list=document.getElementById("list");
+const dialog=document.getElementById("formDialog");
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(records));}
+ catch(e){alert("Speichern im Browser nicht verfügbar.");}
+}
+function filterItems(type){
+ currentFilter=currentFilter===type?"":type;
+ render();
+}
+function render(){
+ ["Aufgabe","Rechnung","Auftrag","Erinnerung"].forEach((type,i)=>{
+ document.getElementById("n"+(i+1)).textContent=
+ records.filter(r=>r.type===type&&!r.done).length;
+ });
+ list.replaceChildren();
+ const visible=records.map((r,i)=>({...r,index:i}))
+ .filter(r=>!currentFilter||r.type===currentFilter);
+ if(!visible.length){
+ const p=document.createElement("p");
+ p.textContent="Keine Einträge vorhanden.";
+ list.appendChild(p);
+ }
+ visible.forEach(r=>{
+ const div=document.createElement("div");
+ div.className="item";
+ const title=document.createElement("strong");
+ title.textContent=r.title;
+ if(r.done)title.style.textDecoration="line-through";
+ const details=document.createElement("p");
+ details.textContent=r.type+" · "+(r.date||"Kein Termin");
+ const note=document.createElement("small");
+ note.textContent=r.note||"";
+ const btn=document.createElement("button");
+ btn.textContent=r.done?"Wieder öffnen":"✓ Erledigt";
+ btn.onclick=()=>{
+ records[r.index].done=!records[r.index].done;
+ save();render();
+ };
+ div.append(title,details,note,document.createElement("br"),btn);
+ list.appendChild(div);
+ });
+}
+document.getElementById("add").onclick=()=>dialog.showModal();
+document.getElementById("cancel").onclick=()=>dialog.close();
+document.getElementById("entryForm").onsubmit=e=>{
+ e.preventDefault();
+ records.unshift({
+ type:document.getElementById("category").value,
+ title:document.getElementById("entryTitle").value,
+ date:document.getElementById("entryDate").value,
+ note:document.getElementById("entryNote").value,
+ done:false
+ });
+ currentFilter="";
+ save();render();
+ e.target.reset();
+ dialog.close();
+};
+render();
+</script>
+</body>
+</html>
